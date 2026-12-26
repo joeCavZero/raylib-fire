@@ -1,0 +1,168 @@
+// Pong against the computer: W and S or the arrows move, P pauses, 5 points win.
+import("math") as math;
+import("package") as package;
+import("@raylib") as rl;
+
+const WIDTH = 800.0;
+const HEIGHT = 450.0;
+const PADDLE_SPEED = 360.0;
+const COMPUTER_SPEED = 250.0;
+const RADIUS = 8.0;
+const GOAL = 5;
+
+/// Everything that changes in a match. Its objects are the same from start to end.
+type Game {
+    var player: rl:Rectangle;
+    var computer: rl:Rectangle;
+    var ball: rl:Vector2;
+    var speed: rl:Vector2;
+    var player_score = 0;
+    var computer_score = 0;
+    /// Seconds until the ball leaves the middle.
+    var wait = 1.0;
+    var paused = false;
+
+    func is_over(self) { return self.player_score == GOAL || self.computer_score == GOAL; }
+
+    /// The ball goes to the middle, and leaves to the right (1.0) or to the left (-1.0).
+    func serve(self, direction) {
+        self.ball.x = WIDTH / 2.0;
+        self.ball.y = HEIGHT / 2.0;
+        self.speed.x = 300.0 * direction;
+        self.speed.y = rl:GetRandomValue(-150, 150) as f32;
+        self.wait = 1.0;
+    }
+}
+
+func new_game() {
+    const game = Game:{
+        player = rl:Rectangle(30, 185, 12, 80),
+        computer = rl:Rectangle(758, 185, 12, 80),
+        ball = rl:Vector2(0, 0),
+        speed = rl:Vector2(0, 0)
+    };
+    game.serve(1.0);
+
+    return game;
+}
+
+func move(paddle, distance) {
+    paddle.y = math:clamp(paddle.y + distance, 0.0, HEIGHT - paddle.height);
+}
+
+/// Sends the ball back, faster, and up or down by where it hit the paddle.
+func bounce(game, paddle, direction) {
+    const middle = paddle.y + paddle.height / 2.0;
+    game.speed.x = math:min(math:abs(game.speed.x) * 1.05, 700.0) * direction;
+    game.speed.y = (game.ball.y - middle) * 6.0;
+}
+
+/// One step of the match. Returns what to hear: "hit", "score" or nil.
+func update(game, delta) {
+    if rl:IsKeyDown(rl:KEY_W) || rl:IsKeyDown(rl:KEY_UP) { move(game.player, -PADDLE_SPEED * delta); }
+    if rl:IsKeyDown(rl:KEY_S) || rl:IsKeyDown(rl:KEY_DOWN) { move(game.player, PADDLE_SPEED * delta); }
+
+    const away = game.ball.y - (game.computer.y + game.computer.height / 2.0);
+    const most = COMPUTER_SPEED * delta;
+    move(game.computer, math:clamp(away, -most, most));
+
+    if game.wait > 0.0 {
+        game.wait -= delta;
+        return nil;
+    }
+
+    const ball = game.ball;
+    const speed = game.speed;
+    ball.x += speed.x * delta;
+    ball.y += speed.y * delta;
+
+    if ball.y < RADIUS && speed.y < 0.0 || ball.y > HEIGHT - RADIUS && speed.y > 0.0 {
+        speed.y = -speed.y;
+        return "hit";
+    }
+
+    if speed.x < 0.0 && rl:CheckCollisionCircleRec(ball, RADIUS, game.player) {
+        bounce(game, game.player, 1.0);
+        return "hit";
+    }
+
+    if speed.x > 0.0 && rl:CheckCollisionCircleRec(ball, RADIUS, game.computer) {
+        bounce(game, game.computer, -1.0);
+        return "hit";
+    }
+
+    if ball.x < -RADIUS {
+        game.computer_score++;
+        game.serve(1.0);
+        return "score";
+    }
+
+    if ball.x > WIDTH + RADIUS {
+        game.player_score++;
+        game.serve(-1.0);
+        return "score";
+    }
+
+    return nil;
+}
+
+func draw_centered(text, y, size, color) {
+    rl:DrawText(text, (WIDTH as int - rl:MeasureText(text, size)) / 2, y, size, color);
+}
+
+func draw(game) {
+    rl:ClearBackground(rl:BLACK);
+
+    for (var y = 5; y < HEIGHT as int; y += 30) { rl:DrawRectangle(398, y, 4, 15, rl:DARKGRAY); }
+
+    rl:DrawText(game.player_score as string, 300, 20, 60, rl:GRAY);
+    rl:DrawText(game.computer_score as string, 465, 20, 60, rl:GRAY);
+    rl:DrawRectangleRec(game.player, rl:SKYBLUE);
+    rl:DrawRectangleRec(game.computer, rl:ORANGE);
+
+    if game.is_over() {
+        if game.player_score == GOAL {
+            draw_centered("You win!", 170, 40, rl:SKYBLUE);
+        } else {
+            draw_centered("The computer wins", 170, 40, rl:ORANGE);
+        }
+        draw_centered("Enter to play again", 230, 20, rl:RAYWHITE);
+        return nil;
+    }
+
+    rl:DrawCircleV(game.ball, RADIUS, rl:RAYWHITE);
+    if game.paused { draw_centered("Paused", 170, 40, rl:RAYWHITE); }
+}
+
+func main() {
+    rl:InitWindow(WIDTH as int, HEIGHT as int, "Axol: pong");
+    rl:InitAudioDevice();
+    rl:SetTargetFPS(60);
+
+    const sounds = {
+        "hit" = rl:LoadSound(package:path("assets/hit.wav")),
+        "score" = rl:LoadSound(package:path("assets/score.wav")),
+    };
+    var game = new_game();
+
+    while !rl:WindowShouldClose() {
+        if game.is_over() {
+            if rl:IsKeyPressed(rl:KEY_ENTER) { game = new_game(); }
+        } else {
+            if rl:IsKeyPressed(rl:KEY_P) { game.paused = !game.paused; }
+
+            if !game.paused {
+                const heard = update(game, rl:GetFrameTime());
+                if heard != nil { rl:PlaySound(sounds[heard]); }
+            }
+        }
+
+        rl:BeginDrawing();
+        draw(game);
+        rl:EndDrawing();
+    }
+
+    for each _name, sound in sounds { rl:UnloadSound(sound); }
+    rl:CloseAudioDevice();
+    rl:CloseWindow();
+}

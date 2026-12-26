@@ -1,0 +1,42 @@
+// A camera that goes around a cube. UpdateCamera changes the object it gets.
+import("@raylib") as rl;
+
+func main() {
+    rl:InitWindow(800, 450, "Axol: 3D camera");
+    rl:SetTargetFPS(60);
+
+    const camera = rl:Camera3D(
+        rl:Vector3(6, 5, 6), // position
+        rl:Vector3(0, 1, 0), // target
+        rl:Vector3(0, 1, 0), // up
+        45,
+        rl:CAMERA_PERSPECTIVE
+    );
+
+    const cube = rl:Vector3(0, 1, 0);
+    const ball = rl:Vector3(3, 0.5, 0);
+    const label = rl:Vector3(0, 3, 0);
+
+    while !rl:WindowShouldClose() {
+        rl:UpdateCamera(camera, rl:CAMERA_ORBITAL);
+
+        // Where a point of the world is on the screen.
+        const at = rl:GetWorldToScreen(label, camera);
+
+        rl:BeginDrawing();
+        rl:ClearBackground(rl:RAYWHITE);
+
+        rl:BeginMode3D(camera);
+        rl:DrawCube(cube, 2, 2, 2, rl:RED);
+        rl:DrawCubeWires(cube, 2, 2, 2, rl:MAROON);
+        rl:DrawSphere(ball, 0.5, rl:BLUE);
+        rl:DrawGrid(10, 1);
+        rl:EndMode3D();
+
+        rl:DrawText("cube", at.x as int - rl:MeasureText("cube", 20) / 2, at.y as int, 20, rl:BLACK);
+        rl:DrawText("The camera goes around by itself", 10, 10, 20, rl:DARKGRAY);
+        rl:EndDrawing();
+    }
+
+    rl:CloseWindow();
+}

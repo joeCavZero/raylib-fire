@@ -1,0 +1,60 @@
+// A camera that follows the player: arrows to walk, wheel to zoom, Q and E to turn.
+import("math") as math;
+import("@raylib") as rl;
+
+type Building { var area; var color; }
+
+func make_city() {
+    const city = [];
+    const colors = [rl:LIGHTGRAY, rl:BEIGE, rl:SKYBLUE, rl:PINK, rl:GOLD];
+    var x = -2000.0;
+    var i = 0;
+
+    while x < 2000.0 {
+        const width = rl:GetRandomValue(60, 160) as f32;
+        const height = rl:GetRandomValue(100, 300) as f32;
+        city.push(Building:{area = rl:Rectangle(x, -height, width, height), color = colors[i % 5]});
+        x += width;
+        i++;
+    }
+
+    return city;
+}
+
+func main() {
+    rl:InitWindow(800, 450, "Axol: 2D camera");
+    rl:SetTargetFPS(60);
+    rl:SetRandomSeed(7);
+
+    const city = make_city();
+    const ground = rl:Rectangle(-3000, 0, 6000, 1000);
+    const player = rl:Rectangle(-20, -40, 40, 40);
+
+    // `offset` is where `target` shows up on the screen: the middle of it.
+    const camera = rl:Camera2D(rl:Vector2(400, 300), rl:Vector2(0, -20), 0, 1);
+
+    while !rl:WindowShouldClose() {
+        const step = 300.0 * rl:GetFrameTime();
+        if rl:IsKeyDown(rl:KEY_RIGHT) { player.x += step; }
+        if rl:IsKeyDown(rl:KEY_LEFT) { player.x -= step; }
+        if rl:IsKeyDown(rl:KEY_E) { camera.rotation += 1.0; }
+        if rl:IsKeyDown(rl:KEY_Q) { camera.rotation -= 1.0; }
+
+        camera.target.x = player.x + 20.0;
+        camera.zoom = math:clamp(camera.zoom + rl:GetMouseWheelMove() * 0.1, 0.3, 3.0);
+
+        rl:BeginDrawing();
+        rl:ClearBackground(rl:RAYWHITE);
+
+        rl:BeginMode2D(camera);
+        for each building in city { rl:DrawRectangleRec(building.area, building.color); }
+        rl:DrawRectangleRec(ground, rl:DARKGREEN);
+        rl:DrawRectangleRec(player, rl:RED);
+        rl:EndMode2D();
+
+        rl:DrawText("Arrows: walk   Wheel: zoom   Q, E: turn", 10, 10, 20, rl:BLACK);
+        rl:EndDrawing();
+    }
+
+    rl:CloseWindow();
+}

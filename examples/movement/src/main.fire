@@ -1,0 +1,42 @@
+// The arrows or WASD move the square, and Shift makes it faster.
+import("math") as math;
+import("@raylib") as rl;
+
+const WIDTH = 800;
+const HEIGHT = 450;
+const SIZE = 40.0;
+const SPEED = 240.0; // pixels per second
+
+// 1.0 if one of the keys is down, 0.0 if not.
+func pressed(key: int, other: int) -> f32 {
+    if rl:IsKeyDown(key) || rl:IsKeyDown(other) { return 1.0; }
+
+    return 0.0;
+}
+
+func main() {
+    rl:InitWindow(WIDTH, HEIGHT, "Axol: keyboard");
+    rl:SetTargetFPS(60);
+
+    // One object for the whole game: only its fields change.
+    const player = rl:Rectangle(380, 205, SIZE, SIZE);
+
+    while !rl:WindowShouldClose() {
+        var step = SPEED * rl:GetFrameTime();
+        if rl:IsKeyDown(rl:KEY_LEFT_SHIFT) { step *= 2.0; }
+
+        const right = pressed(rl:KEY_RIGHT, rl:KEY_D) - pressed(rl:KEY_LEFT, rl:KEY_A);
+        const down = pressed(rl:KEY_DOWN, rl:KEY_S) - pressed(rl:KEY_UP, rl:KEY_W);
+
+        player.x = math:clamp(player.x + right * step, 0.0, WIDTH as f32 - SIZE);
+        player.y = math:clamp(player.y + down * step, 0.0, HEIGHT as f32 - SIZE);
+
+        rl:BeginDrawing();
+        rl:ClearBackground(rl:RAYWHITE);
+        rl:DrawText("Move with the arrows or WASD, faster with Shift", 10, 10, 20, rl:DARKGRAY);
+        rl:DrawRectangleRec(player, rl:MAROON);
+        rl:EndDrawing();
+    }
+
+    rl:CloseWindow();
+}

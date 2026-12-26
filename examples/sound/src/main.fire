@@ -1,0 +1,41 @@
+// Space and Enter play sounds, and the up and down arrows change the volume.
+import("math") as math;
+import("package") as package;
+import("@raylib") as rl;
+
+func main() {
+    rl:InitWindow(800, 450, "Axol: sound");
+    rl:InitAudioDevice();
+    rl:SetTargetFPS(60);
+
+    const jump = rl:LoadSound(package:path("assets/jump.wav"));
+    const coin = rl:LoadSound(package:path("assets/coin.wav"));
+    const bar = rl:Rectangle(190, 260, 0, 20);
+    var volume = 0.5;
+
+    while !rl:WindowShouldClose() {
+        if rl:IsKeyPressed(rl:KEY_SPACE) { rl:PlaySound(jump); }
+        if rl:IsKeyPressed(rl:KEY_ENTER) { rl:PlaySound(coin); }
+        if rl:IsKeyDown(rl:KEY_UP) { volume += 0.01; }
+        if rl:IsKeyDown(rl:KEY_DOWN) { volume -= 0.01; }
+
+        volume = math:clamp(volume, 0.0, 1.0);
+        rl:SetMasterVolume(volume);
+        bar.width = 400.0 * volume;
+
+        rl:BeginDrawing();
+        rl:ClearBackground(rl:RAYWHITE);
+        rl:DrawText("Space: jump   Enter: coin   Up, Down: volume", 190, 200, 20, rl:DARKGRAY);
+        rl:DrawRectangleRec(bar, rl:LIME);
+        rl:DrawRectangleLines(190, 260, 400, 20, rl:DARKGRAY);
+        if rl:IsSoundPlaying(jump) { rl:DrawText("jump!", 190, 300, 20, rl:BLUE); }
+        if rl:IsSoundPlaying(coin) { rl:DrawText("coin!", 290, 300, 20, rl:ORANGE); }
+        rl:EndDrawing();
+    }
+
+    // What was loaded is released by hand, before the device and the window.
+    rl:UnloadSound(jump);
+    rl:UnloadSound(coin);
+    rl:CloseAudioDevice();
+    rl:CloseWindow();
+}

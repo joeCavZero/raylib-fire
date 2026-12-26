@@ -1,0 +1,21 @@
+import("@raylib") as rl;
+
+func main() {
+    rl:InitWindow(800, 450, "Axol: window");
+    rl:SetTargetFPS(60);
+
+    // What does not change is made once, before the loop.
+    const center = rl:Vector2(400, 300);
+
+    while !rl:WindowShouldClose() {
+        rl:BeginDrawing();
+        rl:ClearBackground(rl:RAYWHITE);
+        rl:DrawText("Hello!", 190, 200, 20, rl:DARKGRAY);
+        rl:DrawCircleV(center, 40, rl:RED);
+        rl:DrawRectangle(500, 260, 120, 80, rl:SKYBLUE);
+        rl:DrawFPS(10, 10);
+        rl:EndDrawing();
+    }
+
+    rl:CloseWindow();
+}

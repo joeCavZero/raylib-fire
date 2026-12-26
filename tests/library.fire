@@ -1,0 +1,26 @@
+import("os") as os;
+import("/library") as library;
+
+func test_custom_path_wins() {
+    if library:path_for("linux", "x86_64", "/a/libraylib.so") != "/a/libraylib.so" { throw("not the custom one"); }
+    if library:path_for("plan9", "mips", "/a/libraylib.so") != "/a/libraylib.so" { throw("not the custom one"); }
+}
+
+func test_empty_custom_path_is_not_set() {
+    const found = library:path_for("windows", "x86_64", "");
+    if !found.ends_with("raylib.dll") { throw(found); }
+}
+
+// To see the messages, run a program with RAYLIB_PATH=/nothing.
+func test_unknown_system_fails() {
+    if (try library:path_for("freebsd", "x86_64", nil) else "failed") != "failed" { throw("it did not fail"); }
+}
+
+func test_missing_library_fails() {
+    const before = os:env("RAYLIB_PATH");
+    os:set_env("RAYLIB_PATH", "/nothing/libraylib.so");
+    const opened = try library:open() else nil;
+
+    if before == nil { os:remove_env("RAYLIB_PATH"); } else { os:set_env("RAYLIB_PATH", before); }
+    if opened != nil { throw("it opened"); }
+}

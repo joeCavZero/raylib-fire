@@ -1,0 +1,51 @@
+// A sprite sheet with two frames, drawn with scale, rotation and tint.
+import("package") as package;
+import("@raylib") as rl;
+
+const FRAME = 16.0; // the size of a frame in the image
+
+func main() {
+    rl:InitWindow(800, 450, "Axol: texture");
+    rl:SetTargetFPS(60);
+
+    // The path starts at the folder of axol.toml, wherever the program runs from.
+    const texture = rl:LoadTexture(package:path("assets/axolotl.png"));
+    rl:SetTextureFilter(texture, rl:TEXTURE_FILTER_POINT);
+
+    const source = rl:Rectangle(0, 0, FRAME, FRAME);
+    // A negative width flips the image.
+    const flipped = rl:Rectangle(0, 0, -FRAME, FRAME);
+
+    // Where the origin goes on the screen, and the size there.
+    const still = rl:Rectangle(150, 225, 160, 160);
+    const turning = rl:Rectangle(400, 225, 160, 160);
+    const tinted = rl:Rectangle(650, 225, 160, 160);
+    // The middle of the image: it turns around this point.
+    const origin = rl:Vector2(80, 80);
+
+    var angle = 0.0;
+    var time = 0.0;
+
+    while !rl:WindowShouldClose() {
+        const delta = rl:GetFrameTime();
+        time += delta;
+        angle += 45.0 * delta;
+
+        // It blinks in the last 0.2 seconds of every 2.
+        source.x = 0.0;
+        if time % 2.0 > 1.8 { source.x = FRAME; }
+
+        rl:BeginDrawing();
+        rl:ClearBackground(rl:RAYWHITE);
+        rl:DrawTexturePro(texture, source, still, origin, 0, rl:WHITE);
+        rl:DrawTexturePro(texture, source, turning, origin, angle, rl:WHITE);
+        rl:DrawTexturePro(texture, flipped, tinted, origin, 0, rl:SKYBLUE);
+        rl:DrawText("as it is", 110, 340, 20, rl:DARKGRAY);
+        rl:DrawText("turning", 365, 340, 20, rl:DARKGRAY);
+        rl:DrawText("flipped, with a tint", 550, 340, 20, rl:DARKGRAY);
+        rl:EndDrawing();
+    }
+
+    rl:UnloadTexture(texture);
+    rl:CloseWindow();
+}

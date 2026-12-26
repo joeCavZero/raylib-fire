@@ -1,0 +1,55 @@
+//! Finds the native raylib and opens it.
+
+import("ffi") as _ffi;
+import("io") as _io;
+import("os") as _os;
+import("package") as _package;
+
+const _FILES = {
+    "linux x86_64" = "native/linux-x64/libraylib.so",
+    "linux aarch64" = "native/linux-arm64/libraylib.so",
+    "windows x86_64" = "native/windows-x64/raylib.dll",
+    "macos x86_64" = "native/macos/libraylib.dylib",
+    "macos aarch64" = "native/macos/libraylib.dylib",
+};
+
+/// The path of the raylib to open. `custom` is the value of `RAYLIB_PATH`, which wins,
+/// or `nil`. An empty one counts as not set.
+func path_for(system: string, arch: string, custom: string|nil) -> string {
+    if custom != nil && custom != "" { return custom; }
+
+    const key = system .. " " .. arch;
+
+    if !_FILES.has(key) {
+        throw("raylib: there is no raylib for " .. key .. " in this library. Compile raylib 6.2 as a "
+            .. "shared library and set the environment variable RAYLIB_PATH to its path");
+    }
+
+    return _package:path(_FILES[key]);
+}
+
+func _help(path: string) -> string {
+    var text = "raylib: could not open '" .. path .. "'. The error below has the message of the system.\n";
+
+    if _os:name() == "linux" {
+        text = text .. "The official raylib for Linux needs glibc 2.38 or newer (Ubuntu 24.04, Debian 13, "
+            .. "Fedora 39) and libX11.so.6 (package libx11-6 or libX11).\n";
+    }
+
+    return text .. "To use another raylib 6.2, such as one you compiled, set the environment variable "
+        .. "RAYLIB_PATH to the path of its shared library.";
+}
+
+/// Opens raylib. If it fails, a text on the standard error says what to do.
+func open() -> _ffi:Library {
+    const path = path_for(_os:name(), _os:arch(), _os:env("RAYLIB_PATH"));
+    const library = try _ffi:open(path) else nil;
+
+    if library != nil { return library; }
+
+    // `try` does not give the error it caught, and it has the message of the system.
+    // So the help is written apart, and opening again lets the error out.
+    _io:eprintln(_help(path));
+
+    return _ffi:open(path);
+}

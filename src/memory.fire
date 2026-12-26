@@ -1,0 +1,75 @@
+//! Memory that lasts only one call: what the generated functions share.
+
+import("ffi") as _ffi;
+import("/structs") as _structs;
+
+const _SIZE = _structs:Vector2.size();
+
+// `try` gives `nil` when a call fails, and so does a `void` function that works: in a vec,
+// the result is never `nil`.
+func _boxed(call, args) { return [call(args...)]; }
+
+func _fill(memory, points) {
+    var at = 0;
+
+    for each point in points {
+        _ffi:write(memory, _structs:Vector2, point, at);
+        at += _SIZE;
+    }
+
+    return true;
+}
+
+/// `call(before..., address, count, after...)`, with a copy of `points` that is always
+/// released.
+///
+/// `try` does not give the error it caught, so what failed is done again without the
+/// memory, to let the same error out. It can't reach C: `ffi` checks the arguments first.
+func with_points(call, before: vec, points: vec, after: vec) {
+    const count = points.len();
+
+    if count == 0 { return call(before.concat([_ffi:null, 0]).concat(after)...); }
+
+    const memory = _ffi:alloc(count * _SIZE);
+
+    if !(try _fill(memory, points) else false) {
+        _ffi:free(memory);
+        _check(points);
+    }
+
+    const result = try _boxed(call, before.concat([memory, count]).concat(after)) else nil;
+    _ffi:free(memory);
+
+    if result == nil { return call(before.concat([_ffi:null, 0]).concat(after)...); }
+
+    return result[0];
+}
+
+const _one_point = _ffi:alloc(_SIZE);
+
+// The error of the first item that is not a Vector2.
+func _check(points) {
+    for each point in points { _ffi:write(_one_point, _structs:Vector2, point); }
+}
+
+/// `call(address of text)`, for a function that returns an address inside `text`: the
+/// result has to be copied before the text is released.
+func with_text(call, text: string) -> string|nil {
+    const memory = _ffi:cstring(text);
+    const result = call(memory); // a part of valid text: it can't fail
+    _ffi:free(memory);
+
+    return result;
+}
+
+/// A copy of the text that C allocated at `address`, released with `release`.
+func take_text(address: uint, release) -> string|nil {
+    if address == _ffi:null { return nil; }
+
+    const text = try _ffi:read_cstring(address) else nil;
+    release(address);
+
+    if text == nil { throw("raylib: the text is not valid UTF-8"); }
+
+    return text;
+}

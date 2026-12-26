@@ -1,0 +1,9 @@
+# Libraries downloaded by `axol install`
+.axol/
+
+# Python, from tools/
+__pycache__/
+
+# Links of the raylib packages (libraylib.so.620...): only the real files are used
+/native/*/libraylib.so.*
+/native/*/libraylib.*.dylib
