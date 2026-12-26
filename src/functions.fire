@@ -174,8 +174,8 @@ const _IsFileExtension = _raylib.bind("IsFileExtension", ["cstr", "cstr"], "bool
 const _IsFileHidden = _raylib.bind("IsFileHidden", ["cstr"], "bool");
 const _GetFileLength = _raylib.bind("GetFileLength", ["cstr"], "i32");
 const _GetFileModTime = _raylib.bind("GetFileModTime", ["cstr"], "c_long");
-const _GetFileExtension = _raylib.bind("GetFileExtension", ["ptr"], "cstr");
-const _GetFileName = _raylib.bind("GetFileName", ["ptr"], "cstr");
+const _GetFileExtension = _raylib.bind("GetFileExtension", ["cstr"], "cstr");
+const _GetFileName = _raylib.bind("GetFileName", ["cstr"], "cstr");
 const _GetFileNameWithoutExt = _raylib.bind("GetFileNameWithoutExt", ["cstr"], "cstr");
 const _GetDirectoryPath = _raylib.bind("GetDirectoryPath", ["cstr"], "cstr");
 const _GetPrevDirectoryPath = _raylib.bind("GetPrevDirectoryPath", ["cstr"], "cstr");
@@ -1073,10 +1073,10 @@ func GetFileLength(fileName: string) -> int { return _GetFileLength(fileName); }
 func GetFileModTime(fileName: string) -> int { return _GetFileModTime(fileName); }
 
 /// Get pointer to extension for a filename string (includes dot: '.png').
-func GetFileExtension(fileName: string) -> string|nil { return _memory:with_text(_GetFileExtension, fileName); }
+func GetFileExtension(fileName: string) -> string|nil { return _GetFileExtension(fileName); }
 
 /// Get pointer to filename for a path string.
-func GetFileName(filePath: string) -> string|nil { return _memory:with_text(_GetFileName, filePath); }
+func GetFileName(filePath: string) -> string|nil { return _GetFileName(filePath); }
 
 /// Get filename string without extension (uses static string).
 func GetFileNameWithoutExt(filePath: string) -> string|nil { return _GetFileNameWithoutExt(filePath); }

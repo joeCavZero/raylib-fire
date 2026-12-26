@@ -54,9 +54,6 @@ NOT_CSTR = {
     "raylib reads the bytes before it",
 }
 
-# Functions that return an address inside their only argument, a text.
-INSIDE_ARGUMENT = {"GetFileExtension", "GetFileName"}
-
 # `char *` results that the C code allocates, and what releases them.
 RELEASED_BY = {
     "LoadFileText": "UnloadFileText",
@@ -401,12 +398,8 @@ def write_function(function):
             bind.append(f"_structs:{struct}")
             signature.append(f"{pname}: {c_type}")
             args.append(pname)
-        elif c_type == "const char *" and name not in INSIDE_ARGUMENT and key not in NOT_CSTR:
+        elif c_type == "const char *" and key not in NOT_CSTR:
             bind.append('"cstr"')
-            signature.append(f"{pname}: string")
-            args.append(pname)
-        elif c_type == "const char *" and name in INSIDE_ARGUMENT:
-            bind.append('"ptr"')
             signature.append(f"{pname}: string")
             args.append(pname)
         elif c_type == "const Vector2 *":
@@ -461,8 +454,6 @@ def write_function(function):
     if points_at is not None:
         before, after = ", ".join(args[:points_at]), ", ".join(args[points_at + 1:])
         call = f"_memory:with_points(_{name}, [{before}], {args[points_at]}, [{after}])"
-    elif name in INSIDE_ARGUMENT:
-        call = f"_memory:with_text(_{name}, {args[0]})"
     else:
         call = f"_{name}({', '.join(args)})"
     if release:

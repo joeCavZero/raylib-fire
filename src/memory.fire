@@ -52,16 +52,6 @@ func _check(points) {
     for each point in points { _ffi:write(_one_point, _structs:Vector2, point); }
 }
 
-/// `call(address of text)`, for a function that returns an address inside `text`: the
-/// result has to be copied before the text is released.
-func with_text(call, text: string) -> string|nil {
-    const memory = _ffi:cstring(text);
-    const result = call(memory); // a part of valid text: it can't fail
-    _ffi:free(memory);
-
-    return result;
-}
-
 /// A copy of the text that C allocated at `address`, released with `release`.
 func take_text(address: uint, release) -> string|nil {
     if address == _ffi:null { return nil; }
